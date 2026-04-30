@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Personal Expense Tracker</title>
+    <!-- Link to the external CSS file -->
+    <link rel="stylesheet" href="style.css">
+    <!-- Chart.js CDN for visualization -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <!-- jsPDF CDN for generating PDF reports -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <!-- jsPDF AutoTable plugin for generating structured tables -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+    <!-- Inter Font from Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+</head>
+
+<body>
+
+    <!--
+    ///////////////////////////////////////////////////////////////////////////
+    //  VIEW 1: LOGIN PAGE
+    ///////////////////////////////////////////////////////////////////////////
+    -->
+    <div id="login-view" class="view-container active">
+        <div class="card login-card">
+            <h1>FinTrack Login 💎</h1>
+            <p class="subtitle">Manage your finances effortlessly.</p>
+
+            <form id="login-form">
+                <label for="login-username">Username</label>
+                <input type="text" id="login-username" required>
+
+                <label for="login-password">Password</label>
+                <input type="password" id="login-password" required>
+
+                <button type="submit" class="btn btn-primary">Login</button>
+            </form>
+            <p class="switch-link">
+                Don't have an account? <a href="#" onclick="loadView('signup-view')">Sign Up</a>
+            </p>
+            <p id="login-message" class="message"></p>
+        </div>
+    </div>
+
+    <!--
+    ///////////////////////////////////////////////////////////////////////////
+    //  VIEW 2: SIGN UP PAGE
+    ///////////////////////////////////////////////////////////////////////////
+    -->
+    <div id="signup-view" class="view-container">
+        <div class="card login-card">
+            <h1>Create Account ✨</h1>
+            <p class="subtitle">Join FinTrack and take control of your money.</p>
+
+            <form id="signup-form">
+                <label for="signup-username">Username</label>
+                <input type="text" id="signup-username" required>
+
+                <label for="signup-password">Password</label>
+                <input type="password" id="signup-password" required>
+
+                <button type="submit" class="btn btn-success">Sign Up</button>
+            </form>
+            <p class="switch-link">
+                Already have an account? <a href="#" onclick="loadView('login-view')">Login</a>
+            </p>
+            <p id="signup-message" class="message"></p>
+        </div>
+    </div>
+
+
+    <!--
+    ///////////////////////////////////////////////////////////////////////////
+    //  VIEW 3: MAIN APPLICATION DASHBOARD
+    ///////////////////////////////////////////////////////////////////////////
+    -->
+    <div id="main-app-view" class="view-container">
+        <header>
+            <div class="header-left">
+                <h2>FinTrack Dashboard</h2>
+            </div>
+            <div class="header-right">
+                <button onclick="generatePDFReport()" class="btn btn-secondary btn-pdf">
+                    📄 Generate PDF Report
+                </button>
+                <select id="currency-select" onchange="changeCurrency(this.value)">
+                    <option value="USD" data-symbol="$">USD ($)</option>
+                    <option value="EUR" data-symbol="€">EUR (€)</option>
+                    <option value="GBP" data-symbol="£">GBP (£)</option>
+                    <option value="JPY" data-symbol="¥">JPY (¥)</option>
+                    <option value="INR" data-symbol="₹">INR (₹)</option>
+                </select>
+                <button onclick="logout()" class="btn btn-danger btn-logout">Logout</button>
+            </div>
+        </header>
+
+        <div class="dashboard-grid">
+
+            <!-- Left Column: Summary and Transactions -->
+            <div class="left-column">
+                <!-- Executive Summary -->
+                <div class="card summary-card executive-summary-card">
+                    <p class="label">Executive Summary 🧠</p>
+                    <p id="executive-summary" class="summary-text">Loading analysis...</p>
+                </div>
+
+                <!-- Summary Cards -->
+                <div class="summary-cards">
+                    <div class="card summary-card balance">
+                        <p class="label">Current Balance 💰</p>
+                        <p id="balance-total" class="value">$0.00</p>
+                    </div>
+                    <div class="card summary-card income">
+                        <p class="label">Total Income ⬆️</p>
+                        <p id="income-total" class="value">$0.00</p>
+                    </div>
+                    <div class="card summary-card expense">
+                        <p class="label">Total Expenses ⬇️</p>
+                        <p id="expense-total" class="value">$0.00</p>
+                    </div>
+                </div>
+
+                <!-- Budget Overview (New) -->
+                <div class="card budget-overview-card">
+                    <h3>Budget Progress (Monthly) 🎯</h3>
+                    <div id="budget-progress-list" class="budget-list-scroll">
+                        <!-- Budget progress bars will be rendered here -->
+                    </div>
+                    <button onclick="openBudgetModal()" class="btn btn-secondary btn-sm budget-settings-btn">
+                        Set/Edit Budgets
+                    </button>
+                </div>
+
+                <!-- Transaction List -->
+                <div class="card transaction-list-card">
+                    <h3>Recent Transactions 📜</h3>
+
+                    <div class="filter-controls">
+                        <select id="category-filter" onchange="renderTransactions()">
+                            <option value="all">All Categories</option>
+                            <option value="Income">Income</option>
+                            <option value="Food">Food</option>
+                            <option value="Housing">Housing</option>
+                            <option value="Transport">Transport</option>
+                            <option value="Utilities">Utilities</option>
+                            <option value="Entertainment">Entertainment</option>
+                            <option value="Other">Other</option>
+                        </select>
+                        <select id="time-filter" onchange="renderTransactions()">
+                            <option value="all">All Time</option>
+                            <option value="daily">Daily Report</option>
+                            <option value="monthly">Monthly Report</option>
+                        </select>
+                    </div>
+
+                    <div id="transaction-list" class="transaction-list-scroll">
+                        <!-- Transactions will be rendered here -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Column: Add Transaction & Chart -->
+            <div class="right-column">
+
+                <button onclick="openModal()" class="btn btn-lg btn-add-transaction">
+                    ➕ Add New Transaction
+                </button>
+
+                <!-- Pie Chart Report -->
+                <div class="card chart-card">
+                    <h3 id="chart-title">Financial Overview 📊</h3>
+                    <div class="chart-container">
+                        <!-- Chart.js canvas -->
+                        <canvas id="expenseChart"></canvas>
+                    </div>
+                    [Image of a combined financial pie chart showing income and expense distribution]
+                    <p id="chart-message" class="chart-message"></p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    <!--
+    ///////////////////////////////////////////////////////////////////////////
+    //  MODAL 1: ADDING/EDITING TRANSACTIONS
+    ///////////////////////////////////////////////////////////////////////////
+    -->
+    <div id="transaction-modal" class="modal-overlay">
+        <div class="card modal-content">
+            <h2 id="modal-title">Add New Transaction</h2>
+
+            <form id="transaction-form">
+                <input type="hidden" id="transaction-id">
+
+                <div class="form-group-row">
+                    <div class="form-group">
+                        <label for="type">Type</label>
+                        <select id="type" required>
+                            <option value="Expense">Expense ⬇️</option>
+                            <option value="Income">Income ⬆️</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="category">Category</label>
+                        <select id="category" required>
+                            <!-- Categories populated by JS -->
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="description">Description</label>
+                    <input type="text" id="description" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="amount">Amount</label>
+                    <div class="currency-input-group">
+                        <span id="currency-symbol-modal" class="currency-symbol">$</span>
+                        <input type="number" id="amount" step="0.01" min="0.01" required>
+                    </div>
+                </div>
+
+                <div class="modal-actions">
+                    <button type="button" onclick="closeModal('transaction-modal')" class="btn btn-secondary">
+                        Cancel
+                    </button>
+                    <button type="submit" id="modal-save-btn" class="btn btn-primary">
+                        Save Transaction
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!--
+    ///////////////////////////////////////////////////////////////////////////
+    //  MODAL 2: BUDGET PLANNER
+    ///////////////////////////////////////////////////////////////////////////
+    -->
+    <div id="budget-modal" class="modal-overlay">
+        <div class="card modal-content budget-modal-content">
+            <h2>Budget Planner 💰</h2>
+            <p class="subtitle">Set monthly spending limits for your expense categories. Limits are saved in the
+                currently selected currency.</p>
+
+            <form id="budget-form">
+                <div id="budget-inputs">
+                    <!-- Budget inputs dynamically rendered here by JS -->
+                </div>
+
+                <div class="modal-actions">
+                    <button type="button" onclick="closeModal('budget-modal')" class="btn btn-secondary">
+                        Close
+                    </button>
+                    <button type="submit" class="btn btn-primary">
+                        Save Budgets
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+
+    <!-- Link to the external JavaScript file -->
+    <script src="script.js"></script>
+</body>
+
+</html>
